@@ -384,6 +384,36 @@ describe('parser', function () {
       "BLOCK:\n  p%foo\n  PROGRAM:\n  {{^}}\n    BLOCK:\n      p%foo\n      PROGRAM:\n        BLOCK PARAMS: [ bar baz ]\n        CONTENT[ 'content' ]"
     );
   });
+  it('parses block params with a single segment literal', function () {
+    equalsAst(
+      '{{#each list as |[x]|}}{{x}}{{/each}}',
+      "BLOCK:\n  p%each [p%list]\n  PROGRAM:\n    BLOCK PARAMS: [ x ]\n    {{ p%x }}"
+    );
+  });
+  it('parses block params with a segment literal followed by a plain name', function () {
+    equalsAst(
+      '{{#each list as |[x] y|}}content{{/each}}',
+      "BLOCK:\n  p%each [p%list]\n  PROGRAM:\n    BLOCK PARAMS: [ x y ]\n    CONTENT[ 'content' ]"
+    );
+  });
+  it('parses block params with a plain name followed by a segment literal', function () {
+    equalsAst(
+      '{{#each list as |x [y z]|}}content{{/each}}',
+      "BLOCK:\n  p%each [p%list]\n  PROGRAM:\n    BLOCK PARAMS: [ x y z ]\n    CONTENT[ 'content' ]"
+    );
+  });
+  it('parses block params with a segment literal in an inverse block', function () {
+    equalsAst(
+      '{{^foo as |[a.b]|}}content{{/foo}}',
+      "BLOCK:\n  p%foo\n  {{^}}\n    BLOCK PARAMS: [ a.b ]\n    CONTENT[ 'content' ]"
+    );
+  });
+  it('parses block params with a segment literal in a chained inverse block', function () {
+    equalsAst(
+      '{{#foo}}{{else foo as |[bar] baz|}}content{{/foo}}',
+      "BLOCK:\n  p%foo\n  PROGRAM:\n  {{^}}\n    BLOCK:\n      p%foo\n      PROGRAM:\n        BLOCK PARAMS: [ bar baz ]\n        CONTENT[ 'content' ]"
+    );
+  });
   it("raises if there's a Parse error", function () {
     shouldThrow(
       function () {
